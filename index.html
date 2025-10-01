@@ -63,26 +63,9 @@
                 </div>
             </section>
 
-            <!-- 预览区域 -->
-            <section id="previewSection" class="mb-8 hidden">
-                <div class="bg-white rounded-lg shadow-md p-6">
-                    <div class="flex items-center justify-between mb-6">
-                        <h2 class="text-2xl font-bold text-gray-800">提取的图片</h2>
-                        <div class="text-sm text-gray-600">
-                            <span id="imageCount">0</span> 张图片
-                        </div>
-                    </div>
-                    
-                    <!-- 图片网格 -->
-                    <div id="imageGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                        <!-- 图片卡片将通过JavaScript动态生成 -->
-                    </div>
-                </div>
-            </section>
-
             <!-- 控制区域 -->
             <section id="controlSection" class="hidden">
-                <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                <div class="flex flex-col sm:flex-row gap-4 justify-center mb-8">
                     <button 
                         id="downloadBtn" 
                         class="bg-green-500 text-white px-8 py-3 rounded-lg hover:bg-green-600 transition-colors duration-300 disabled:bg-gray-400 disabled:cursor-not-allowed"
@@ -102,6 +85,23 @@
                         </svg>
                         重新上传
                     </button>
+                </div>
+            </section>
+
+            <!-- 预览区域 -->
+            <section id="previewSection" class="mb-8 hidden">
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800">提取的图片</h2>
+                        <div class="text-sm text-gray-600">
+                            <span id="imageCount">0</span> 张图片
+                        </div>
+                    </div>
+                    
+                    <!-- 图片网格 -->
+                    <div id="imageGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                        <!-- 图片卡片将通过JavaScript动态生成 -->
+                    </div>
                 </div>
             </section>
 

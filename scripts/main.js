@@ -47,7 +47,8 @@ class WordImageExtractor {
      */
     bindEvents() {
         // 文件选择按钮
-        this.selectFileBtn.addEventListener('click', () => {
+        this.selectFileBtn.addEventListener('click', (e) => {
+            e.stopPropagation(); // 阻止事件冒泡
             this.fileInput.click();
         });
 
@@ -58,9 +59,13 @@ class WordImageExtractor {
             }
         });
 
-        // 拖拽事件
-        this.dropZone.addEventListener('click', () => {
-            this.fileInput.click();
+        // 拖拽区域点击事件（仅在空白区域点击时触发）
+        this.dropZone.addEventListener('click', (e) => {
+            // 只有当点击目标是dropZone本身或其直接子元素（非按钮）时才触发
+            if (e.target === this.dropZone || 
+                (e.target.closest('#dropZone') && !e.target.closest('#selectFileBtn'))) {
+                this.fileInput.click();
+            }
         });
 
         this.dropZone.addEventListener('dragover', (e) => {
@@ -180,20 +185,44 @@ class WordImageExtractor {
         for (let i = 0; i < this.extractedImages.length; i++) {
             const image = this.extractedImages[i];
             
-            // 创建预览URL
-            image.url = fileHandler.createPreviewURL(image.blob);
-            
-            // 创建图片卡片
-            const card = this.createImageCard(image, i);
-            this.imageGrid.appendChild(card);
-            
-            // 添加淡入动画
-            setTimeout(() => {
-                card.classList.add('fade-in');
-            }, i * 100);
+            try {
+                // 验证blob有效性
+                if (!image.blob || image.blob.size === 0) {
+                    console.warn(`跳过无效的图片: ${image.name}`);
+                    continue;
+                }
+                
+                // 创建预览URL
+                image.url = fileHandler.createPreviewURL(image.blob);
+                
+                // 验证URL有效性
+                if (!image.url || !image.url.startsWith('blob:')) {
+                    console.warn(`无法为图片创建预览URL: ${image.name}`);
+                    continue;
+                }
+                
+                // 创建图片卡片
+                const card = this.createImageCard(image, i);
+                this.imageGrid.appendChild(card);
+                
+                // 添加淡入动画
+                setTimeout(() => {
+                    card.classList.add('fade-in');
+                }, i * 100);
+                
+            } catch (error) {
+                console.error(`处理图片预览失败: ${image.name}`, error);
+                continue;
+            }
         }
         
-        this.imageCount.textContent = this.extractedImages.length;
+        // 更新图片计数
+        const validImageCount = this.extractedImages.filter(img => img.url).length;
+        this.imageCount.textContent = validImageCount;
+        
+        if (validImageCount === 0) {
+            this.showError('所有图片都无法正常预览，请检查文档格式');
+        }
     }
 
     /**
@@ -204,15 +233,16 @@ class WordImageExtractor {
      */
     createImageCard(image, index) {
         const card = document.createElement('div');
-        card.className = 'image-card opacity-0';
+        card.className = 'image-card';
         
         card.innerHTML = `
             <img 
                 src="${image.url}" 
                 alt="${image.name}"
                 loading="lazy"
-                onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgdmlld0JveD0iMCAwIDIwMCAyMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIyMDAiIGhlaWdodD0iMjAwIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0xMDAgNzBDOTQuNDc3MiA3MCA5MCA3NC40NzcyIDkwIDgwVjEyMEM5MCAEMjUuNTIyOCA5NC40NzcyIDEzMCAxMDAgMTMwUzExMCAxMjUuNTIyOCAxMTAgMTIwVjgwQzExMCA3NC40NzcyIDEwNS41MjI4IDcwIDEwMCA3MFoiIGZpbGw9IiM5Q0E0QUYiLz4KPC9zdmc+'"
-            >
+                onerror="this.handleImageError(this, 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgdmlld0JveD0iMCAwIDIwMCAyMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIyMDAiIGhlaWdodD0iMjAwIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0xMDAgNzBDOTQuNDc3MiA3MCA5MCA3NC40NzcyIDkwIDgwVjEyMEM5MCAEMjUuNTIyOCA5NC40NzcyIDEzMCAxMDAgMTMwUzExMCAxMjUuNTIyOCAxMTAgMTIwVjgwQzExMCA3NC40NzcyIDEwNS41MjI4IDcwIDEwMCA3MFoiIGZpbGw9IiM5Q0E0QUYiLz4KPC9zdmc+')"
+                onload="this.classList.add('loaded')"
+            />
             <div class="image-info">
                 <div class="image-filename" title="${image.name}">${image.name}</div>
                 <div class="image-details">
@@ -221,6 +251,16 @@ class WordImageExtractor {
                 </div>
             </div>
         `;
+        
+        // 添加图片错误处理函数
+        const img = card.querySelector('img');
+        img.handleImageError = (imgElement, placeholder) => {
+            console.warn(`图片加载失败: ${image.name}`);
+            imgElement.src = placeholder;
+            imgElement.alt = '图片加载失败';
+            imgElement.title = `图片加载失败: ${image.name}`;
+            imgElement.classList.add('error');
+        };
         
         // 添加点击事件（可选：放大查看）
         card.addEventListener('click', () => {
