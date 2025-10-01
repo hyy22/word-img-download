@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Word文档图片提取工具</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <link rel="stylesheet" href="styles/main.css">
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- 页面容器 -->
+    <div class="container mx-auto px-4 py-8 max-w-6xl">
+        
+        <!-- 标题区域 -->
+        <header class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-4">Word文档图片提取工具</h1>
+            <p class="text-lg text-gray-600">上传Word文档，一键提取并下载其中的所有图片</p>
+        </header>
+
+        <!-- 主要内容区域 -->
+        <main>
+            <!-- 上传区域 -->
+            <section id="uploadSection" class="mb-8">
+                <div 
+                    id="dropZone" 
+                    class="border-2 border-dashed border-gray-300 rounded-lg p-12 text-center hover:border-blue-400 transition-colors duration-300 cursor-pointer bg-white"
+                >
+                    <div class="upload-icon mb-4">
+                        <svg class="mx-auto h-16 w-16 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                        </svg>
+                    </div>
+                    <p class="text-xl text-gray-600 mb-2">拖拽Word文档到此处或点击选择文件</p>
+                    <p class="text-sm text-gray-500">支持.docx格式，最大50MB</p>
+                    <input type="file" id="fileInput" accept=".docx" class="hidden">
+                    <button 
+                        id="selectFileBtn" 
+                        class="mt-4 bg-blue-500 text-white px-6 py-2 rounded-lg hover:bg-blue-600 transition-colors duration-300"
+                    >
+                        选择文件
+                    </button>
+                </div>
+            </section>
+
+            <!-- 状态区域 -->
+            <section id="statusSection" class="mb-8 hidden">
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div id="progressContainer" class="hidden">
+                        <div class="flex items-center justify-between mb-2">
+                            <span id="progressText" class="text-sm font-medium text-gray-700">处理中...</span>
+                            <span id="progressPercent" class="text-sm text-gray-500">0%</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2">
+                            <div id="progressBar" class="bg-blue-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    
+                    <div id="statusMessage" class="text-center py-4">
+                        <p class="text-lg text-gray-700"></p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 预览区域 -->
+            <section id="previewSection" class="mb-8 hidden">
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800">提取的图片</h2>
+                        <div class="text-sm text-gray-600">
+                            <span id="imageCount">0</span> 张图片
+                        </div>
+                    </div>
+                    
+                    <!-- 图片网格 -->
+                    <div id="imageGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                        <!-- 图片卡片将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- 控制区域 -->
+            <section id="controlSection" class="hidden">
+                <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                    <button 
+                        id="downloadBtn" 
+                        class="bg-green-500 text-white px-8 py-3 rounded-lg hover:bg-green-600 transition-colors duration-300 disabled:bg-gray-400 disabled:cursor-not-allowed"
+                    >
+                        <svg class="inline-block w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        </svg>
+                        下载所有图片
+                    </button>
+                    
+                    <button 
+                        id="resetBtn" 
+                        class="bg-gray-500 text-white px-8 py-3 rounded-lg hover:bg-gray-600 transition-colors duration-300"
+                    >
+                        <svg class="inline-block w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                        重新上传
+                    </button>
+                </div>
+            </section>
+
+            <!-- 错误提示区域 -->
+            <section id="errorSection" class="hidden">
+                <div class="bg-red-50 border border-red-200 rounded-lg p-4">
+                    <div class="flex">
+                        <svg class="h-5 w-5 text-red-400 mt-0.5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        <div>
+                            <h3 class="text-sm font-medium text-red-800 mb-1">处理失败</h3>
+                            <p id="errorMessage" class="text-sm text-red-700"></p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- 页脚 -->
+        <footer class="text-center mt-12 text-gray-500 text-sm">
+            <p>纯前端实现，文件不会上传到服务器，确保隐私安全</p>
+        </footer>
+    </div>
+
+    <!-- 加载脚本 -->
+    <script src="scripts/file-handler.js"></script>
+    <script src="scripts/zip-utils.js"></script>
+    <script src="scripts/main.js"></script>
+</body>
+</html>
